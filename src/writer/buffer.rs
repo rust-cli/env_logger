@@ -55,6 +55,11 @@ impl BufferWriter {
 
         use std::io::Write as _;
 
+        #[cfg(not(feature = "color"))]
+        let buf = escape_control_bytes(buf.as_bytes());
+        #[cfg(not(feature = "color"))]
+        let buf = buf.as_slice();
+        #[cfg(feature = "color")]
         let buf = buf.as_bytes();
         match &self.target {
             WritableTarget::WriteStdout => {
@@ -113,6 +118,55 @@ fn adapt(buf: &[u8], write_style: WriteStyle) -> io::Result<Vec<u8>> {
     stream.write_all(buf)?;
     let adapted = stream.into_inner();
     Ok(adapted)
+}
+
+#[cfg(not(feature = "color"))]
+fn escape_control_bytes(buf: &[u8]) -> Vec<u8> {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+
+    let mut escaped = Vec::with_capacity(buf.len());
+    for &byte in buf {
+        match byte {
+            b'\n' | b'\t' => escaped.push(byte),
+            0x00..=0x1f | 0x7f => escaped.extend_from_slice(&[
+                0x5c, // backslash
+                b'x',
+                HEX[(byte >> 4) as usize],
+                HEX[(byte & 0x0f) as usize],
+            ]),
+            _ => escaped.push(byte),
+        }
+    }
+    escaped
+}
+
+#[cfg(all(test, not(feature = "color")))]
+mod tests {
+    use super::escape_control_bytes;
+
+    #[test]
+    fn escapes_ansi_escapes_but_keeps_newline_and_tab() {
+        let mut expected = br"red\x1b[31mtext".to_vec();
+        expected.extend_from_slice(b"\nnext\tcell");
+
+        assert_eq!(
+            escape_control_bytes(b"red\x1b[31mtext\nnext\tcell"),
+            expected
+        );
+    }
+
+    #[test]
+    fn escapes_other_control_bytes_and_del() {
+        assert_eq!(
+            escape_control_bytes(b"a\rb\x00c\x7fd"),
+            br"a\x0db\x00c\x7fd"
+        );
+    }
+
+    #[test]
+    fn leaves_printable_text_alone() {
+        assert_eq!(escape_control_bytes("héllo".as_bytes()), "héllo".as_bytes());
+    }
 }
 
 pub(crate) struct Buffer(Vec<u8>);
