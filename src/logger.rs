@@ -526,6 +526,7 @@ impl Builder {
     ///
     /// The returned logger implements the `Log` trait and can be installed manually
     /// or nested within another logger.
+    #[must_use = "if you intended to initialize the global logger, consider `.init()` instead"]
     pub fn build(&mut self) -> Logger {
         assert!(!self.built, "attempt to re-use consumed builder");
         self.built = true;
