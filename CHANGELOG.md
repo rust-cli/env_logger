@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 <!-- next-header -->
 ## [Unreleased] - ReleaseDate
 
+## [0.11.13] - 2026-12-09
+
 ### Fixes
 
 - Add `must_use` to `Builder::build`
@@ -166,7 +168,8 @@ To open room for changing dependencies:
 - Added a method to print the module instead of the target
 
 <!-- next-url -->
-[Unreleased]: https://github.com/rust-cli/env_logger/compare/v0.11.12...HEAD
+[Unreleased]: https://github.com/rust-cli/env_logger/compare/v0.11.13...HEAD
+[0.11.13]: https://github.com/rust-cli/env_logger/compare/v0.11.12...v0.11.13
 [0.11.12]: https://github.com/rust-cli/env_logger/compare/v0.11.11...v0.11.12
 [0.11.11]: https://github.com/rust-cli/env_logger/compare/v0.11.10...v0.11.11
 [0.11.10]: https://github.com/rust-cli/env_logger/compare/v0.11.9...v0.11.10
