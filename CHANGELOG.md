@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 <!-- next-header -->
 ## [Unreleased] - ReleaseDate
 
+### Fixes
+
+- Add `must_use` to `Builder::build`
+
 ## [0.11.12] - 2026-11-20
 
 ### Compatibility
