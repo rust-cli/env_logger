@@ -71,31 +71,30 @@ pub(crate) fn parse_spec(spec: &str) -> ParseResult {
             if s.is_empty() {
                 continue;
             }
-            let mut parts = s.split('=');
-            let (log_level, name) =
-                match (parts.next(), parts.next().map(|s| s.trim()), parts.next()) {
-                    (Some(part0), None, None) => {
-                        // if the single argument is a log-level string or number,
-                        // treat that as a global fallback
-                        match part0.parse() {
-                            Ok(num) => (num, None),
-                            Err(_) => (LevelFilter::max(), Some(part0)),
-                        }
+            let mut parts = s.split('=').map(|s| s.trim());
+            let (log_level, name) = match (parts.next(), parts.next(), parts.next()) {
+                (Some(part0), None, None) => {
+                    // if the single argument is a log-level string or number,
+                    // treat that as a global fallback
+                    match part0.parse() {
+                        Ok(num) => (num, None),
+                        Err(_) => (LevelFilter::max(), Some(part0)),
                     }
-                    (Some(part0), Some(""), None) => (LevelFilter::max(), Some(part0)),
-                    (Some(part0), Some(part1), None) => {
-                        if let Ok(num) = part1.parse() {
-                            (num, Some(part0))
-                        } else {
-                            result.add_error(format!("invalid logging spec '{part1}'"));
-                            continue;
-                        }
-                    }
-                    _ => {
-                        result.add_error(format!("invalid logging spec '{s}'"));
+                }
+                (Some(part0), Some(""), None) => (LevelFilter::max(), Some(part0)),
+                (Some(part0), Some(part1), None) => {
+                    if let Ok(num) = part1.parse() {
+                        (num, Some(part0))
+                    } else {
+                        result.add_error(format!("invalid logging spec '{part1}'"));
                         continue;
                     }
-                };
+                }
+                _ => {
+                    result.add_error(format!("invalid logging spec '{s}'"));
+                    continue;
+                }
+            };
 
             result.add_directive(Directive {
                 name: name.map(|s| s.to_owned()),
@@ -147,6 +146,25 @@ mod tests {
         assert_eq!(dirs[2].level, LevelFilter::Debug);
         assert!(filter.is_none());
 
+        assert!(errors.is_empty());
+    }
+
+    #[test]
+    fn parse_spec_whitespace_around_equals() {
+        let ParseResult {
+            directives: dirs,
+            filter,
+            errors,
+        } = parse_spec("crate1::mod1 = error, crate2 =debug,crate3= info");
+
+        assert_eq!(dirs.len(), 3);
+        assert_eq!(dirs[0].name, Some("crate1::mod1".to_owned()));
+        assert_eq!(dirs[0].level, LevelFilter::Error);
+        assert_eq!(dirs[1].name, Some("crate2".to_owned()));
+        assert_eq!(dirs[1].level, LevelFilter::Debug);
+        assert_eq!(dirs[2].name, Some("crate3".to_owned()));
+        assert_eq!(dirs[2].level, LevelFilter::Info);
+        assert!(filter.is_none());
         assert!(errors.is_empty());
     }
 
